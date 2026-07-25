@@ -1,0 +1,6 @@
+# Direct HTTP access for local development, testing, or installations without
+# a reverse proxy. Combine this file with docker-compose.yml.
+services:
+  web:
+    ports:
+      - "${ISA_HTTP_PORT:-8080}:80"

@@ -1,8 +1,6 @@
 services:
   web:
     build: .
-    ports:
-      - "${ISA_HTTP_PORT:-8080}:80"
     environment:
       TZ: ${TZ:-Europe/Rome}
       ISA_DB_HOST: db
@@ -23,6 +21,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - isanet
 
   db:
     image: mariadb:11.4
@@ -43,7 +43,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
+    networks:
+      - isanet
 
 volumes:
   isa_tmp:
   mariadb_data:
+
+networks:
+  isanet:
+    internal: true

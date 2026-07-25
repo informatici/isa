@@ -1,0 +1,22 @@
+# Optional Traefik integration. Combine this file with docker-compose.yml;
+# do not combine it with docker-compose.direct.yml in production.
+#
+# TRAEFIK_HOST and TRAEFIK_CERTRESOLVER are deliberately required only when
+# this overlay is selected. Keep their real values in the ignored .env file.
+services:
+  web:
+    networks:
+      - traefiknet
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefiknet}"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-isa}.rule=Host(`${TRAEFIK_HOST:?Set TRAEFIK_HOST in .env}`)"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-isa}.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-isa}.tls=true"
+      - "traefik.http.routers.${TRAEFIK_ROUTER:-isa}.tls.certresolver=${TRAEFIK_CERTRESOLVER:?Set TRAEFIK_CERTRESOLVER in .env}"
+      - "traefik.http.services.${TRAEFIK_ROUTER:-isa}.loadbalancer.server.port=80"
+
+networks:
+  traefiknet:
+    name: ${TRAEFIK_NETWORK:-traefiknet}
+    external: true

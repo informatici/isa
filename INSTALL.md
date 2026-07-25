@@ -42,7 +42,7 @@ stored in the local PHP configuration file.
 | `ISA_DB_USER` | Yes | Least-privileged application user. |
 | `ISA_DB_PASSWORD` | Yes | Application-user password. |
 | `TZ` | No | IANA timezone; default `Europe/Rome`. |
-| `ISA_HTTP_PORT` | No | Host port for Docker test/direct access; default `8080`. |
+| `ISA_HTTP_PORT` | No | Host port for Docker direct access; default `8080`. |
 | `ISA_DEFAULT_LANGUAGE` | No | `it` or `en`; default `it`. |
 | `ISA_MULTI_LANGUAGE` | No | `true` or `false`; default `true`. |
 | `ISA_EYETRACKING` | No | `true` or `false`; default `false`. |
@@ -51,6 +51,11 @@ stored in the local PHP configuration file.
 | `ISA_IMA_ENABLED` | No | Must stay `false` unless a secured adapter exists. |
 | `ISA_IMA_BIN_PATH` | No | Host-specific e-chair executable path. |
 | `ISA_IMA_COMPORT` | No | Serial-port number expected by the e-chair adapter. |
+| `TRAEFIK_HOST` | Only with Traefik | Public DNS name for the Traefik router. |
+| `TRAEFIK_NETWORK` | Only with Traefik | Existing Docker network shared with Traefik; default `traefiknet`. |
+| `TRAEFIK_ROUTER` | Only with Traefik | Router/service name; default `isa`. |
+| `TRAEFIK_ENTRYPOINT` | Only with Traefik | HTTPS entry point; default `websecure`. |
+| `TRAEFIK_CERTRESOLVER` | Only with Traefik | Name of an existing Traefik TLS certificate resolver. |
 
 ## Database setup
 
@@ -177,11 +182,14 @@ Do not expose XAMPP administration tools publicly.
 ## 3. Docker Compose
 
 Docker assets are included in the repository: `Dockerfile`, `docker-compose.yml`,
-and the files under `docker/`. The web image uses Apache/PHP with `pdo_mysql`;
-MariaDB initializes the legacy dump into the database name supplied by the
-environment. Initialization removes only legacy dump directives incompatible
-with current MariaDB, then repairs known double-encoded Italian dictionary
-entries. It runs only while the database volume is empty.
+the optional `docker-compose.direct.yml` and `docker-compose.traefik.yml`
+overlays, and the files under `docker/`. The base Compose file exposes no host
+ports: it keeps the web service and MariaDB on the private `isanet` network.
+Choose exactly one exposure overlay. The web image uses Apache/PHP with
+`pdo_mysql`; MariaDB initializes the legacy dump into the database name
+supplied by the environment. Initialization removes only legacy dump directives
+incompatible with current MariaDB, then repairs known double-encoded Italian
+dictionary entries. It runs only while the database volume is empty.
 
 ### Start the stack
 
@@ -195,10 +203,10 @@ entries. It runs only while the database volume is empty.
 
 3. Keep `ISA_DOMOTIC_ENABLED=false` and `ISA_IMA_ENABLED=false` unless a
    separately secured host-side adapter has been deployed.
-4. Build and start the services:
+4. Build and start the services with direct HTTP access:
 
    ```sh
-   docker compose up --build
+   docker compose -f docker-compose.yml -f docker-compose.direct.yml up --build
    ```
 
 5. Open `http://localhost:8080/`, or the port configured by `ISA_HTTP_PORT`.
@@ -213,14 +221,14 @@ docker compose logs db
 Stop services while retaining data:
 
 ```sh
-docker compose down
+docker compose -f docker-compose.yml -f docker-compose.direct.yml down
 ```
 
 To destroy a local test database and re-run initialization:
 
 ```sh
-docker compose down --volumes
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.direct.yml down --volumes
+docker compose -f docker-compose.yml -f docker-compose.direct.yml up --build
 ```
 
 This permanently deletes the named database and temporary-data volumes. Do not
@@ -229,6 +237,52 @@ use it for data that must be retained.
 The `.dockerignore` file keeps `.env`, the local PHP configuration, runtime
 data, and Git metadata out of the image. Do not mount Windows executables or
 serial devices into the standard container as a shortcut for hardware support.
+
+### Docker Compose behind Traefik
+
+Use this mode only when an existing Traefik container is attached to an
+external Docker network. The application joins that network only through its
+web service; MariaDB remains exclusively on the internal `isanet` network.
+
+1. Set these additional values in the ignored `.env` file:
+
+   ```dotenv
+   TRAEFIK_HOST=isa.example.org
+   TRAEFIK_NETWORK=traefiknet
+   TRAEFIK_ROUTER=isa
+   TRAEFIK_ENTRYPOINT=websecure
+   TRAEFIK_CERTRESOLVER=letsencrypt
+   ```
+
+   `TRAEFIK_NETWORK` must be the exact external Docker-network name shown by
+   `docker network ls`. The certificate-resolver name must exist in Traefik's
+   own configuration.
+
+2. Start the production stack without the direct-access overlay:
+
+   ```sh
+   docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
+   ```
+
+3. Confirm that both Traefik and the web container are on the shared network:
+
+   ```sh
+   docker network inspect traefiknet
+   ```
+
+   Replace `traefiknet` with the value configured for `TRAEFIK_NETWORK` when
+   you use a different network name.
+
+The Traefik overlay explicitly sets `traefik.docker.network`. This is required
+because the web container belongs to two networks; without it Traefik may select
+the private address on `isanet`, which it cannot reach. The overlay deliberately
+does not publish `ports:`, so Apache cannot bypass Traefik from the network.
+
+Configure site-independent controls such as HTTP-to-HTTPS redirect, security
+headers, access logs, IP allowlists, rate limiting, and default TLS policy in
+Traefik itself. If a site needs extra labels such as a pre-existing middleware,
+place them in an ignored local Compose override rather than editing the tracked
+files.
 
 ### Repair an existing Docker database
 
@@ -264,7 +318,9 @@ does not require deleting the database volume.
 ├── .dockerignore
 ├── .env.example
 ├── Dockerfile
-└── docker-compose.yml
+├── docker-compose.yml          # Private base network and services
+├── docker-compose.direct.yml   # Direct HTTP access, no reverse proxy
+└── docker-compose.traefik.yml  # Optional Traefik integration
 ```
 
 The next structural step should split `db/dump.sql` into schema, dictionary
