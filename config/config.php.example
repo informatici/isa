@@ -1,0 +1,30 @@
+<?php
+
+/*
+ * Copy this file to config/config.php and replace the placeholder values.
+ * This local file is ignored by Git. Environment variables named ISA_* take
+ * precedence over these values, which makes the same application work in
+ * Docker Compose and on conventional web servers.
+ */
+
+return array(
+    'db' => array(
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'name' => 'isa',
+        'user' => 'isa',
+        'password' => 'CHANGEME_APPLICATION_PASSWORD',
+    ),
+    'app' => array(
+        'default_language' => 'it',
+        'multi_language' => true,
+        'eyetracking' => false,
+    ),
+    'features' => array(
+        'domotic_enabled' => false,
+        'domotic_bin_path' => '',
+        'ima_enabled' => false,
+        'ima_bin_path' => '',
+        'ima_comport' => '',
+    ),
+);

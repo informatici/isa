@@ -34,3 +34,14 @@ Desktop.ini
 
 # Mac crap
 .DS_Store
+
+# Local security and modernization backlog
+/TODO.md
+
+# Local runtime configuration and container overrides
+/.env
+/config/config.php
+/docker-compose.override.yml
+
+# Editor workspace settings
+/.vscode/

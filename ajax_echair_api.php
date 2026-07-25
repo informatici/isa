@@ -12,8 +12,18 @@
 include 'config.php';
 include 'functions.php';
 
-$command = 'c:\..\ima\isa2chair.exe com'
-$comport = '14';
+if (!$ima_enabled || ($ima_bin_path === '') || ($ima_comport === '')) {
+    http_response_code(404);
+    exit;
+}
+
+$command = $ima_bin_path . ' com';
+$comport = $ima_comport;
+
+if (!isset($_GET['function'])) {
+    http_response_code(400);
+    exit;
+}
 
 switch ($_GET['function']) {
 

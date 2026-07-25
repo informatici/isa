@@ -9,38 +9,80 @@
  * file that was distributed with this source code.
  */
 
-$version = 'I.S.A. I Speak Again 2.0 - 18 Ottobre 2014';
+/*
+ * Runtime configuration is loaded from environment variables or, for classic
+ * installations, from config/config.php. The local file is ignored by Git and
+ * can be created from config/config.php.example.
+ */
+function isa_config_value($settings, $section, $key, $environment, $default = null)
+{
+    $value = getenv($environment);
 
-// db credentials
-$db_host = 'sql.rodenic.com';
-$db_user = 'rodenicc70119';
-$db_password = 'Rode339001%';
-$db_name = 'rodenicc70119';
+    if (($value !== false) && ($value !== '')) {
+        return $value;
+    }
 
-try {
-    // DSN per PDO, include host, database e charset UTF-8
-    $dsn = "mysql:host=$db_host;dbname=$db_name;charset=utf8";
+    if (isset($settings[$section]) && array_key_exists($key, $settings[$section])) {
+        return $settings[$section][$key];
+    }
 
-    // Creazione della connessione PDO
-    $db_connection = new PDO($dsn, $db_user, $db_password);
-
-    // Impostazioni PDO simili al comportamento di mysql_* originale
-    $db_connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $db_connection->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-
-} catch (PDOException $e) {
-    die("Errore nella connessione! Impossibile accedere al database: " . $e->getMessage());
+    return $default;
 }
 
-// text to speech
-$tts_bin_path = "\"C:\\Program Files\\Loquendo\\LTTS\\TTSFileGenerator.exe\"";
+function isa_config_bool($value)
+{
+    if (is_bool($value)) {
+        return $value;
+    }
 
-// eyetracking
-$eyetracking = false;
+    return in_array(strtolower((string) $value), array('1', 'true', 'yes', 'on'), true);
+}
 
-// domotic
-$domotic_enabled = true;
-$domotic_bin_path = '"C:\\Program Files\\HE853 Control\HE853.Util.exe"';
+$settings = array();
+$settings_file = __DIR__ . '/config/config.php';
+
+if (is_file($settings_file)) {
+    $settings = require $settings_file;
+
+    if (!is_array($settings)) {
+        die('Application configuration is invalid.');
+    }
+}
+
+$version = 'I.S.A. I Speak Again 2.0';
+$timezone = getenv('TZ');
+
+if (($timezone === false) || !in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
+    $timezone = 'Europe/Rome';
+}
+
+date_default_timezone_set($timezone);
+
+$db_host = isa_config_value($settings, 'db', 'host', 'ISA_DB_HOST');
+$db_port = isa_config_value($settings, 'db', 'port', 'ISA_DB_PORT', 3306);
+$db_name = isa_config_value($settings, 'db', 'name', 'ISA_DB_NAME');
+$db_user = isa_config_value($settings, 'db', 'user', 'ISA_DB_USER');
+$db_password = isa_config_value($settings, 'db', 'password', 'ISA_DB_PASSWORD');
+
+if (($db_host === null) || ($db_name === null) || ($db_user === null) || ($db_password === null)
+    || ((int) $db_port < 1) || ((int) $db_port > 65535)) {
+    die('Application configuration is incomplete.');
+}
+
+try {
+    $dsn = 'mysql:host=' . $db_host . ';port=' . (int) $db_port . ';dbname=' . $db_name . ';charset=utf8';
+    $db_connection = new PDO($dsn, $db_user, $db_password);
+    $db_connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db_connection->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $db_connection->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+} catch (PDOException $e) {
+    error_log('ISA database connection failed.');
+    die('Database connection is unavailable.');
+}
+
+$eyetracking = isa_config_bool(isa_config_value($settings, 'app', 'eyetracking', 'ISA_EYETRACKING', false));
+$domotic_enabled = isa_config_bool(isa_config_value($settings, 'features', 'domotic_enabled', 'ISA_DOMOTIC_ENABLED', false));
+$domotic_bin_path = isa_config_value($settings, 'features', 'domotic_bin_path', 'ISA_DOMOTIC_BIN_PATH', '');
 
 $domotic_switch = array();
 
@@ -55,14 +97,19 @@ $domotic_switch[2][2] = true;
 $domotic_switch[2][3] = true;
 
 // i move again
-$ima_enabled = true;
+$ima_enabled = isa_config_bool(isa_config_value($settings, 'features', 'ima_enabled', 'ISA_IMA_ENABLED', false));
+$ima_bin_path = isa_config_value($settings, 'features', 'ima_bin_path', 'ISA_IMA_BIN_PATH', '');
+$ima_comport = isa_config_value($settings, 'features', 'ima_comport', 'ISA_IMA_COMPORT', '');
 
 // language
-$multi_language = true;
+$multi_language = isa_config_bool(isa_config_value($settings, 'app', 'multi_language', 'ISA_MULTI_LANGUAGE', true));
+$language = isa_config_value($settings, 'app', 'default_language', 'ISA_DEFAULT_LANGUAGE', 'it');
 
-$language = 'it';
+if (!in_array($language, array('it', 'en'), true)) {
+    $language = 'it';
+}
 
-if (isset($_GET['lang']) && ($_GET['lang'] != '')) {
+if (isset($_GET['lang']) && in_array($_GET['lang'], array('it', 'en'), true)) {
     $language = $_GET['lang'];
 }
 

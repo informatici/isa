@@ -13,6 +13,11 @@ include 'config.php';
 include 'functions.php';
 $tmpdir = "./tmp";
 
+if (!$domotic_enabled || ($domotic_bin_path === '')) {
+    http_response_code(404);
+    exit;
+}
+
 if (isset($_GET["domotic_command"]) && isset($_GET["domotic_receiver"])) {
 	$domotic_cmd = sprintf($domotic_bin_path . ' ' . $_GET["domotic_command"] . ' ' . $_GET["domotic_receiver"]);
 	trace("cmd: " . $domotic_cmd);

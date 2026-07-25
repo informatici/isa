@@ -1,0 +1,8 @@
+.git
+.env
+config/config.php
+docker-compose.override.yml
+db/
+tmp/
+var/
+TODO.md

@@ -1,0 +1,49 @@
+services:
+  web:
+    build: .
+    ports:
+      - "${ISA_HTTP_PORT:-8080}:80"
+    environment:
+      TZ: ${TZ:-Europe/Rome}
+      ISA_DB_HOST: db
+      ISA_DB_PORT: 3306
+      ISA_DB_NAME: ${ISA_DB_NAME}
+      ISA_DB_USER: ${ISA_DB_USER}
+      ISA_DB_PASSWORD: ${ISA_DB_PASSWORD}
+      ISA_DEFAULT_LANGUAGE: ${ISA_DEFAULT_LANGUAGE:-it}
+      ISA_MULTI_LANGUAGE: ${ISA_MULTI_LANGUAGE:-true}
+      ISA_EYETRACKING: ${ISA_EYETRACKING:-false}
+      ISA_DOMOTIC_ENABLED: ${ISA_DOMOTIC_ENABLED:-false}
+      ISA_DOMOTIC_BIN_PATH: ${ISA_DOMOTIC_BIN_PATH:-}
+      ISA_IMA_ENABLED: ${ISA_IMA_ENABLED:-false}
+      ISA_IMA_BIN_PATH: ${ISA_IMA_BIN_PATH:-}
+      ISA_IMA_COMPORT: ${ISA_IMA_COMPORT:-}
+    volumes:
+      - isa_tmp:/var/www/html/tmp
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    environment:
+      TZ: ${TZ:-Europe/Rome}
+      MARIADB_DATABASE: ${ISA_DB_NAME}
+      MARIADB_USER: ${ISA_DB_USER}
+      MARIADB_PASSWORD: ${ISA_DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db/dump.sql:/seed/dump.sql:ro
+      - ./db/migrations/20260725_normalize_xt9_encoding.sql:/seed/20260725_normalize_xt9_encoding.sql:ro
+      - ./docker/database-init.sh:/docker-entrypoint-initdb.d/10-isa-init.sh:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 5m
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  isa_tmp:
+  mariadb_data:
