@@ -1,0 +1,24 @@
+Command Line Utility - HE853.Util.exe
+
+Usage: HE853.Util <command> <device_code> [/service] [/short]
+
+<command> := ON | OFF | 1..8
+<device_code> := 1..6000
+
+/service: use service instead of device
+/short: use short command sequence, less compatible
+
+Example: HE853.Util ON 1001
+
+Using the Library - HE853.dll
+
+The library can be used by any .NET language by referencing the HE853.dll assembly from the installation directory or via COM. Please note that the assembly is compiled as Any CPU and works with x86 and x64 platform configurations.
+C# Sample Code
+
+IDevice device = new Device();
+device.Open();
+device.SwitchOn(1001, CommandStyle.Comprehensive);
+device.SwitchOff(1001, CommandStyle.Comprehensive);
+device.Close();
+
+© 2012 Thomas Ascher 

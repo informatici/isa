@@ -42,3 +42,5 @@ switch ($_GET['function']) {
     break;
 
 }
+
+?>

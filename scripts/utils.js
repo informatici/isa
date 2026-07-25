@@ -9,10 +9,12 @@
 
 var pagename = '';
 var extraspeech = '';
-
-var desiredratio = '16:10'; // free, 4:3, '5:4', '16:9', '16:10'
-
+var desiredratio = '16:10';
 var buttons_timeout;
+
+// Web Speech API
+var synth = window.speechSynthesis;
+var currentUtterance = null;
 
 function xt9_load() {
 	thema_value = $('#isa_writtentext').val();
@@ -87,56 +89,82 @@ function isa_write(char_to_write) {
 		xt9_load();
 		break;
 	}
+}
 
+function speak(text, lang) {
+	// Stop any ongoing speech
+	if (synth.speaking) {
+		synth.cancel();
+	}
+
+	if (text === '') return;
+
+	currentUtterance = new SpeechSynthesisUtterance(text);
+	
+	// Set language
+	var langCode = lang || language || 'it-IT';
+	if (langCode === 'it') langCode = 'it-IT';
+	if (langCode === 'en') langCode = 'en-US';
+	currentUtterance.lang = langCode;
+
+	// Get available voices
+	var voices = synth.getVoices();
+	
+	// Try to find a voice for the selected language
+	var selectedVoice = voices.find(function(voice) {
+		return voice.lang.indexOf(langCode.substring(0, 2)) !== -1;
+	});
+	
+	if (selectedVoice) {
+		currentUtterance.voice = selectedVoice;
+	}
+
+	// Speech settings
+	currentUtterance.rate = 0.9; // Slightly slower
+	currentUtterance.pitch = 1.0;
+	currentUtterance.volume = 1.0;
+
+	// Error handling
+	currentUtterance.onerror = function(event) {
+		console.error('Speech synthesis error:', event);
+	};
+
+	// Speak
+	synth.speak(currentUtterance);
 }
 
 $(document).ready(function() {
 
-	// Local copy of jQuery selectors, for performance.
-	var	my_jPlayer = $("#jquery_jplayer");
-
-	// Some options
-	var	opt_play_first = false, // If true, will attempt to auto-play the default track on page loads. No effect on mobile devices, like iOS.
-		opt_auto_play = true, // If true, when a track is selected, it will auto-play.
-		opt_text_playing = "Now playing", // Text when playing
-		opt_text_selected = "Track selected"; // Text when not playing
-
-	// A flag to capture the first track
-	var first_track = true;
-
-	// Instance jPlayer
-	my_jPlayer.jPlayer({
-		swfPath: "scripts",
-		cssSelectorAncestor:"#container",
-		supplied: "mp3",
-		wmode: "window",
-		solution:"flash,html"
-	});
+	// Load voices (needed for some browsers)
+	if (synth.onvoiceschanged !== undefined) {
+		synth.onvoiceschanged = function() {
+			synth.getVoices();
+		};
+	}
 
 	// Create click handlers for the different tracks
 	$("#wordboard_container .track").click(function(e) {
-		$('#speech').val($(this).html());
-		isa_tts(my_jPlayer);
+		var text = $(this).html();
+		speak(text, language);
 		$(this).blur();
 		return false;
 	});
 
 	// Create click handlers for the different tracks
 	$("#imageboard_container .track img").click(function(e) {
-		$('#speech').val($(this).attr('title'));
-		isa_tts(my_jPlayer);
+		var text = $(this).attr('title');
+		speak(text, language);
 		$(this).blur();
 		return false;
 	});
 
 	// create click handler for speak button
 	$("#isa_tts_button").click(function(e) {
-	
-		var comodo = $('#isa_writtentext').val();
-
-		$('#speech').val(comodo);
-		isa_tts(my_jPlayer);
-		setTimeout("$('#isa_writtentext').focus()",1000);
+		var text = $('#isa_writtentext').val();
+		speak(text, language);
+		setTimeout(function() {
+			$('#isa_writtentext').focus();
+		}, 1000);
 
 		// saves writtentext history
 		$.ajax({
@@ -149,16 +177,18 @@ $(document).ready(function() {
 
 	$("#button_send").click(function(e) {
 		$("#hiddenframe").attr("src","http://isf-walks.sinapto.net:9090/index.html?speech=" + encodeURIComponent($('#isa_writtentext').val()));
-		setTimeout("$('#isa_writtentext').val('').focus()",1000);
+		setTimeout(function() {
+			$('#isa_writtentext').val('').focus();
+		}, 1000);
 		return false;
 	});
 	
-	$('#isa_writtentext').bind('keypress',function() {
+	$('#isa_writtentext').on('keypress',function() {
 		xt9_load();
 	});
 	
 	// enable back to isa
-	$('#back_to_isa').bind('click',function() {
+	$('#back_to_isa').on('click',function() {
 		$('#isa_browser').removeClass('loader').attr('src','about:blank').slideUp('slow');
 		$('#back_to_isa').slideUp('slow');
 		$('#container').slideDown('slow');
@@ -169,123 +199,110 @@ $(document).ready(function() {
 			backgroundColor:"#FF6215",
 			color:"yellow"
 		}).addClass('clicked');
-		setTimeout("resetbutton()",1000);
+		setTimeout(function() {
+			resetbutton(0);
+		}, 1000);
 	});
 
+	$("td.special a").click(function() {
+		$(this).css({
+			backgroundColor:"#FF6215"
+		}).addClass('clickedspecial');
+		setTimeout(function() {
+			resetbutton(1);
+		}, 1000);
+	});
+	
 	if (pagename == 'index') {
 		$(document).keydown(function (eventObj) {
 			var buttonkey = getKey(eventObj);
 			var buttonkeycode = getKeyCode(eventObj);
 			switch (buttonkeycode) {
 
-				// "NLOCK"	144
 				case 144:
-				case 49: // normal keyboard 1
+				case 49:
 				extraspeech = 'Si!';
 				break;
 
-				// "*"		106
 				case 106:
-				case 50: // normal keyboard 2
+				case 50:
 				extraspeech = 'No!';
 				break;
 
-				// "7"		103
-				// "HOME"	 36
 				case 103:
 				case 36:
-				case 51: // normal keyboard 3
+				case 51:
 				extraspeech = 'Ciao, sono felice di vederti!';
 				break;
 
-				// "8"		104
-				// "UP"	 	38
 				case 104:
 				case 38:
-				case 52: // normal keyboard 4
+				case 52:
 				extraspeech = 'Dai, raccontami  qualcosa!';
 				break;
 
-				// "9"		105
-				// "PGUP"	 33
 				case 105:
 				case 33:
-				case 53: // normal keyboard 5
+				case 53:
 				extraspeech = 'Vorrei ascoltare della musica!';
 				break;
 
-				// "-"		109
 				case 109:
-				case 54: // normal keyboard 6
+				case 54:
 				extraspeech = 'Vorrei guardare la televisione!';
 				break;
 
-				// "4"  	100
-				// "LEFT"	 37
 				case 100:
 				case 37:
-				case 55: // normal keyboard 7
+				case 55:
 				extraspeech = 'Ti voglio bene, sei sempre nel mio cuore!';
 				break;
 				
-				// "5"  	101
-				// "???"	 12
 				case 101:
 				case 12:
-				case 56: // normal keyboard 8
+				case 56:
 				extraspeech = 'Ho sete!';
 				break;
 
-				// "6"  	102
-				// "RIGHT"	 39
 				case 102:
 				case 39:
-				case 57: // normal keyboard 9
+				case 57:
 				extraspeech = 'Ho fame!';
 				break;
 
-				// "+"		107
 				case 107:
-				case 48: // normal keyboard 0
+				case 48:
 				extraspeech = 'Ho sonno e vorrei riposare!';
 				break;
 
-				// "1"       97
-				// "END"	 35
 				case 97:
 				case 35:
-				case 81: // normal keyboard Q
+				case 81:
 				extraspeech = 'Ho caldo!';
 				break;
 
-				// "2"		 98
-				// "DOWN"	 40
 				case 98:
 				case 40:
-				case 87:  // normal keyboard W
+				case 87:
 				extraspeech = 'Ho freddo!';
 				break;
 
-				// "3"		 99
-				// "PGDN"	 34
 				case 99:
 				case 34:
-				case 69: // normal keyboard E
+				case 69:
 				extraspeech = 'Sono molto felice!';
 				break;
-
 			}
 
 			if (extraspeech != '') {
-				$('#speech').val(extraspeech);
-				isa_tts(my_jPlayer);
+				speak(extraspeech, language);
+				extraspeech = '';
 			}
-
 		});
 	}	
 
 	// create click handler for domotic
-	$("td#domotic_container table td button").live('click',function() {
+	$("td#domotic_container table td button").on('click',function() {
 		$(this).toggleClass('OFF').toggleClass('ON');
 		$.ajax({
 			url: './ajax_domotic.php?domotic_command=' + $(this).attr('class') + '&domotic_receiver=' + $(this).val()
@@ -294,48 +311,21 @@ $(document).ready(function() {
 	});
 });
 
-function resetbutton() {
-	$('.clicked').css({
-		backgroundColor:"#033046",
-		color:"#bfe7f9"
-	},800).removeClass('clicked');
-}
-
-function isa_tts(my_jPlayer) {
-	
-	switch (ttse) {
-	
-		default:
-		case 'festival':
-		$.post('ajax_festival.php', $('#speechform').serialize(), function(msg) {
-			my_jPlayer.jPlayer("setMedia", {
-				mp3: "./audio/" + msg
-			}).jPlayer("play");
-		});
+function resetbutton(param) {
+	switch (param) {
+		case 0:
+		$('.clicked').css({
+			color:"#bfe7f9",
+			backgroundColor:"#033046",
+		}).removeClass('clicked');
 		break;
 		
-		case 'ivona':
-		$.post('ajax_ivona.php', $('#speechform').serialize(), function(msg) {
-			my_jPlayer.jPlayer("setMedia", {
-				mp3: msg
-			}).jPlayer("play");
-		});
-		break;
-
-		case 'tingwo':
-		$.post('ajax_tingwo.php', $('#speechform').serialize(), function(msg) {
-			my_jPlayer.jPlayer("setMedia", {
-				mp3: msg
-			}).jPlayer("play");
-		});
-		break;
-
-		case 'loquendo':
-		$.post('ajax_loquendo.php', $('#speechform').serialize());
+		case 1:
+		$('.clickedspecial').css({
+			backgroundColor:"#999999",
+		}).removeClass('clickedspecial');
 		break;
 	}
-	
-	return false;
 }
 
 function echair(action) {
@@ -347,7 +337,6 @@ var isCtrl = false;
 var isAltGr = false;
 
 $(window).keydown(function(event) {
-
 	var keydowned;
 
 	if (window.event) {
@@ -368,15 +357,12 @@ $(window).keydown(function(event) {
 		default:
 		break;
 	}
-
 });
 
 function getKeyCode(key) {
-	//return the key code
 	return (key == null) ? event.keyCode : key.keyCode;
 }
      
 function getKey(key) {
-	//return the key
 	return String.fromCharCode(getKeyCode(key)).toLowerCase();
 }

@@ -9,18 +9,28 @@
  * file that was distributed with this source code.
  */
 
-$version = 'I.S.A. I Speak Again 1.1 - 18 Ottobre 2014';
+$version = 'I.S.A. I Speak Again 2.0 - 18 Ottobre 2014';
 
 // db credentials
-$db_host = 'localhost';
-$db_user = 'root';
-$db_password = '';
-$db_name = 'walks_isa';
+$db_host = 'sql.rodenic.com';
+$db_user = 'rodenicc70119';
+$db_password = 'Rode339001%';
+$db_name = 'rodenicc70119';
 
-$db_connection = mysql_connect($db_host, $db_user, $db_password);
-if ($db_connection == false) die ("Errore nella connessione! Impossibile accedere al database.");
-mysql_select_db($db_name, $db_connection) or die ("Errore nella selezione del database! Impossibile accedere al database dell'applicazione.");
-mysql_query("SET NAMES 'utf8'");
+try {
+    // DSN per PDO, include host, database e charset UTF-8
+    $dsn = "mysql:host=$db_host;dbname=$db_name;charset=utf8";
+
+    // Creazione della connessione PDO
+    $db_connection = new PDO($dsn, $db_user, $db_password);
+
+    // Impostazioni PDO simili al comportamento di mysql_* originale
+    $db_connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db_connection->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+
+} catch (PDOException $e) {
+    die("Errore nella connessione! Impossibile accedere al database: " . $e->getMessage());
+}
 
 // text to speech
 $tts_bin_path = "\"C:\\Program Files\\Loquendo\\LTTS\\TTSFileGenerator.exe\"";
@@ -137,3 +147,5 @@ $software_description['isf']['it'] = "I.S.A. I Speak Again è un'applicazione we
 ed immediato a chi per malattia perde temporaneamente o definitivamente la possibilità di parlare e muoversi.";
 
 $software_description['isf']['en'] = "I.S.A. I Speak Again is...";
+
+?>

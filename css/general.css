@@ -28,6 +28,14 @@ body {
 	background-color:#004062;
 	font-family:Arial,Helvetica,sans-serif;
 	cursor:url(../cursors/cur117.cur), progress !important;
+	
+	/* disable text selection */
+	-webkit-touch-callout:none; 
+	-webkit-user-select:none;
+	-khtml-user-select:none;
+	-moz-user-select:none;
+	-ms-user-select:none;
+	user-select:none; 
 }
 
 div#isa_recognition {
@@ -42,6 +50,7 @@ a {
 
 table#container {
 	position:absolute;
+	z-index:10;
 }
 
 table#container td {
@@ -91,7 +100,7 @@ table#isa_menu td a:hover {
 }
 
 table#isa_menu td a img {
-	width:100%;
+	width:98%;
 }
 
 table#isa_menu td a.disabled {
@@ -100,6 +109,10 @@ table#isa_menu td a.disabled {
 }
 
 /* INIZIO TEXT */
+
+td#text_container {
+	vertical-align:middle;
+}
 
 input#isa_writtentext {
 	background-color:#fdfdfd;
@@ -112,6 +125,10 @@ input#isa_writtentext {
 
 div#xt9 {
 	width:100%;
+}
+
+div#xt9 script {
+	display:none;
 }
 
 input.xt9_word {
@@ -164,15 +181,22 @@ td#keyboard_container table td.special  a {
 	background-repeat:no-repeat;
 }
 
+td#keyboard_container table td.fullbutton a.clicked,
+td#keyboard_container table td.fullbutton button.clicked,
+td#keyboard_container table td.special a.clicked {
+	color:yellow;
+	background-color:#FF6215;
+}
+
 td#keyboard_container table td.special a:hover {
 	background-color:#00cdee;
 }
 
 td#button_backspace a 		{background-image:url(../images/isa_backspace.png);}
 td#button_backspaceword a 	{background-image:url(../images/isa_backspaceword.png);}
-td#button_backspaceall a		{background-image:url(../images/isa_backspaceall.png);}
+td#button_backspaceall a	{background-image:url(../images/isa_backspaceall.png);}
 td#button_enter a 			{background-image:url(../images/isa_enter.png);}
-td#button_tts a 				{background-image:url(../images/isa_tts.png);}
+td#button_tts a 			{background-image:url(../images/isa_tts.png);}
 td#button_browse a 			{background-image:url(../images/isa_browse.png);}
 
 td#keyboard_container table td.fullbutton a {
@@ -245,14 +269,14 @@ td#wordboard_container table  td {
 
 td#wordboard_container table td a.isa_word {
 	display:block;
-	width:94%;
-	height:90%;
+	width:96%;
+	height:94%;
 	color:#000000;
 	font-weight:bold;
 	text-align:center;
 	text-decoration:none;
 	background-color:#f5f5f5;
-	border-radius:6px;
+	border-radius:8px;
 
 	cursor:url(../cursors/cur117.cur), progress !important;
 }

@@ -15,3 +15,5 @@ function trace($text)
     fwrite($handle, "[Trace] ".$text."\n");
     fclose($handle);
 }
+
+?>

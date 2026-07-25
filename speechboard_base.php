@@ -22,20 +22,17 @@ include 'functions.php';
 
     <link type="text/css" href="css/reset.css" rel="stylesheet" />
     <script type="text/javascript" src="scripts/jquery.min.js"></script>
-    <script type="text/javascript" src="scripts/jquery.jplayer.min.js"></script>
-    <script type="text/javascript" src="scripts/jquery.jplayer.inspector.js"></script>
     <script type="text/javascript" src="scripts/grid.js"></script>
 
     <script type="text/javascript">
         var language = "<?php echo $language; ?>";
+		var ttse = 'webspeech';
     </script>
-
-	<?php include 'tts_selection.php'; ?>
 
     <script type="text/javascript" src="scripts/utils.js"></script>
     <link type="text/css" href="css/general.css" rel="stylesheet" />
 	
-	<? if ($eyetracking) {echo "<link type='text/css' href='css/eyetracking.css' rel='stylesheet' />";} ?>
+	<?php if ($eyetracking) {echo "<link type='text/css' href='css/eyetracking.css' rel='stylesheet' />";} ?>
 	
 </head>
 
@@ -129,9 +126,6 @@ include 'functions.php';
 		</td>
 	</tr>
 </table>
-
-
-<?php include "./jplayer.php"; ?>
 
 <div id="back_to_isa">&lt; back to ISA I Speak Again</div>
 <iframe id="isa_browser" src="about:blank"></iframe>

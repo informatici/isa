@@ -21,3 +21,5 @@ if (isset($_GET["domotic_command"]) && isset($_GET["domotic_receiver"])) {
     header('Content-Type: text/html');
     echo '1';
 }
+
+?>
