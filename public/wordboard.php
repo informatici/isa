@@ -9,8 +9,8 @@
  * file that was distributed with this source code.
  */
 
-include 'config.php';
-include 'functions.php';
+require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/functions.php';
 ?>
 <!DOCTYPE html>
 
@@ -43,7 +43,7 @@ include 'functions.php';
 <table id="container">
 	<tr>
 		<td id="menu_container">
-			<?php include "menu.php"; ?>
+			<?php include __DIR__ . '/../app/menu.php'; ?>
 		</td>
 	</tr>
 	<tr>

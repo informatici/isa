@@ -1,8 +1,9 @@
 .git
 .env
 config/config.php
-docker-compose.override.yml
-db/
-tmp/
-var/
-TODO.md
+/docker-compose.override.yml
+/deploy/compose/docker-compose.override.yml
+/database/
+/resources/
+/storage/
+/docs/

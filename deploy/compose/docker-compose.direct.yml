@@ -4,3 +4,9 @@ services:
   web:
     ports:
       - "${ISA_HTTP_PORT:-8080}:80"
+    networks:
+      - isadirect
+
+networks:
+  isadirect:
+    driver: bridge

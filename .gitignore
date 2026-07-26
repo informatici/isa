@@ -36,12 +36,17 @@ Desktop.ini
 .DS_Store
 
 # Local security and modernization backlog
-/TODO.md
+/docs/TODO.md
 
 # Local runtime configuration and container overrides
 /.env
 /config/config.php
 /docker-compose.override.yml
+/deploy/compose/docker-compose.override.yml
+
+# Runtime data
+/storage/tmp/*
+!/storage/tmp/.gitignore
 
 # Editor workspace settings
 /.vscode/

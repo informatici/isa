@@ -9,8 +9,8 @@ ini_set('error_reporting', E_ALL);
  * file that was distributed with this source code.
  */
 
-include 'config.php';
-include 'functions.php';
+require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/functions.php';
 $tmpdir = "./tmp";
 
 if (!$domotic_enabled || ($domotic_bin_path === '')) {

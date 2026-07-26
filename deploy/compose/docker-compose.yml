@@ -1,6 +1,8 @@
 services:
   web:
-    build: .
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
     environment:
       TZ: ${TZ:-Europe/Rome}
       ISA_DB_HOST: db
@@ -17,7 +19,7 @@ services:
       ISA_IMA_BIN_PATH: ${ISA_IMA_BIN_PATH:-}
       ISA_IMA_COMPORT: ${ISA_IMA_COMPORT:-}
     volumes:
-      - isa_tmp:/var/www/html/tmp
+      - isa_tmp:/var/www/storage/tmp
     depends_on:
       db:
         condition: service_healthy
@@ -34,9 +36,9 @@ services:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
     volumes:
       - mariadb_data:/var/lib/mysql
-      - ./db/dump.sql:/seed/dump.sql:ro
-      - ./db/migrations/20260725_normalize_xt9_encoding.sql:/seed/20260725_normalize_xt9_encoding.sql:ro
-      - ./docker/database-init.sh:/docker-entrypoint-initdb.d/10-isa-init.sh:ro
+      - ./database/dump.sql:/seed/dump.sql:ro
+      - ./database/migrations/20260725_normalize_xt9_encoding.sql:/seed/20260725_normalize_xt9_encoding.sql:ro
+      - ./deploy/docker/database-init.sh:/docker-entrypoint-initdb.d/10-isa-init.sh:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       start_period: 5m

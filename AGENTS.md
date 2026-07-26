@@ -10,13 +10,13 @@ The repository is a legacy PHP application, not a framework project:
 
 - **Backend:** procedural PHP with PDO and MySQL/MariaDB.
 - **Frontend:** static HTML, CSS, and JavaScript; jQuery **3.6.4** is vendored
-  in `scripts/jquery.min.js`.
+  in `public/scripts/jquery.min.js`.
 - **Browser capabilities:** Web Speech API (`speechSynthesis`) is the current
   text-to-speech implementation.
 - **Hardware integration:** `ajax_domotic.php` and `ajax_echair_api.php` invoke
   locally installed Windows executables. Treat these endpoints as safety
   critical.
-- **Database:** `db/dump.sql` is a database dump, not application source.
+- **Database:** `database/dump.sql` is a database dump, not application source.
 
 There is no `composer.json`, `package.json`, test suite, linter configuration,
 or build pipeline. Do not introduce a toolchain or framework as incidental
@@ -26,32 +26,33 @@ work; propose it separately with a migration plan.
 
 | Location | Purpose |
 | --- | --- |
-| `*.php` at repository root | Page entry points and AJAX endpoints. |
-| `config.php` | Runtime settings, database connection, feature flags, content data. |
-| `functions.php` | Shared PHP helpers. |
-| `menu.php` | Shared navigation fragment; it depends on variables from `config.php`. |
-| `scripts/utils.js` | Shared UI behaviour, Web Speech, and AJAX calls. |
-| `scripts/grid.js` | Keyboard/grid interaction support. |
-| `css/general.css` | Main visual layout and interaction styling. |
-| `css/eyetracking.css` | Eye-tracking cursor overrides; load only when `$eyetracking` is enabled. |
-| `images/`, `cursors/` | UI assets referenced by relative paths. |
-| `domotic/` | Vendor installers/configuration and hardware-related assets; do not alter casually. |
-| `tmp/` | Runtime output. Do not commit logs or generated files. |
+| `public/*.php` | Page entry points and AJAX endpoints; this is the web-server document root. |
+| `app/bootstrap.php` | Runtime settings, database connection, feature flags, and content data. |
+| `app/functions.php` | Shared PHP helpers. |
+| `app/menu.php` | Shared navigation fragment; it depends on variables from `app/bootstrap.php`. |
+| `public/scripts/utils.js` | Shared UI behaviour, Web Speech, and AJAX calls. |
+| `public/scripts/grid.js` | Keyboard/grid interaction support. |
+| `public/css/general.css` | Main visual layout and interaction styling. |
+| `public/css/eyetracking.css` | Eye-tracking cursor overrides; load only when `$eyetracking` is enabled. |
+| `public/images/`, `public/cursors/` | UI assets referenced by relative paths. |
+| `resources/domotic/` | Vendor installers/configuration and hardware-related assets; do not alter casually. |
+| `storage/tmp/` | Runtime output. Do not commit logs or generated files. |
+| `database/`, `deploy/`, `config/` | Database, deployment, and configuration assets; never expose them via HTTP. |
 
 ## Working safely
 
 1. Inspect `git status --short` before editing. Preserve unrelated user
    changes; do not reset, checkout, or reformat the whole repository.
 2. Keep changes small and localized. The pages share globals from
-   `config.php`, `menu.php`, and `scripts/utils.js`; test each affected board,
+   `app/bootstrap.php`, `app/menu.php`, and `public/scripts/utils.js`; test each affected board,
    not just the edited page.
 3. Preserve public URLs, query parameter names, DOM IDs/classes, image paths,
    and AJAX response formats unless the task explicitly includes a compatible
    migration.
-4. Do not modify vendored/minified libraries (`scripts/jquery.min.js`) by hand.
+4. Do not modify vendored/minified libraries (`public/scripts/jquery.min.js`) by hand.
    If an upgrade is requested, replace it from an official release and record
    the exact version and verification performed.
-5. Do not regenerate or mass-edit `db/dump.sql` for application changes. Use a
+5. Do not regenerate or mass-edit `database/dump.sql` for application changes. Use a
    small, reviewed migration file only when the repository adopts a migration
    convention; otherwise obtain explicit approval before changing the dump.
 6. Keep text files LF-terminated. `.gitattributes` already normalizes text;
@@ -82,11 +83,11 @@ work; propose it separately with a migration plan.
 
 ## Security and hardware boundaries
 
-- `config.php` currently contains environment-specific credentials and absolute
-  Windows paths. Do not copy these values to documentation, tests, logs, or
-  commits. Do not rotate or move them without explicit user approval and a
-  deployment plan. For new configuration, prefer environment variables with a
-  documented local example file that contains no secrets.
+- `app/bootstrap.php` loads environment-specific values from environment
+  variables or the ignored `config/config.php`. Do not copy credentials or
+  absolute Windows paths to documentation, tests, logs, or commits. For new
+  configuration, prefer documented environment variables and secret-free local
+  templates.
 - AJAX calls currently use GET, including state-changing operations. For new or
   redesigned endpoints, use POST for mutations, CSRF protections where a user
   session exists, and JSON/form bodies instead of string-built URLs. Preserve
@@ -131,7 +132,7 @@ git status --short
 When PHP is available, lint every root PHP entry point:
 
 ```sh
-for file in *.php; do php -l "$file" || exit 1; done
+for file in public/*.php app/*.php; do php -l "$file" || exit 1; done
 ```
 
 For UI or endpoint changes, manually exercise the affected page in a browser:

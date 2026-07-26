@@ -11,7 +11,7 @@
 
 function trace($text)
 {
-    $handle = fopen("tmp/log.txt","a+");
+    $handle = fopen(dirname(__DIR__) . "/storage/tmp/log.txt","a+");
     fwrite($handle, "[Trace] ".$text."\n");
     fclose($handle);
 }

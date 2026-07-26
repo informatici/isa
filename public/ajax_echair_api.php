@@ -9,8 +9,8 @@
  * file that was distributed with this source code.
  */
 
-include 'config.php';
-include 'functions.php';
+require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/functions.php';
 
 if (!$ima_enabled || ($ima_bin_path === '') || ($ima_comport === '')) {
     http_response_code(404);

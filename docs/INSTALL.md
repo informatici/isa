@@ -6,8 +6,9 @@ priority; a local `config/config.php` is the fallback for non-container installs
 
 ## Security and deployment notes
 
-- The repository root is the current document root. Do not point the web server
-  at a nonexistent `public/` directory.
+- Configure the web server's document root as the repository's `public/`
+  directory. Application code, configuration, database assets, deployment
+  files, hardware resources, and runtime storage stay outside that directory.
 - Never put credentials or machine-specific paths in tracked files. Copy
   `config/config.php.example` to `config/config.php` for a conventional server,
   or copy `.env.example` to `.env` for Docker Compose. Both local files are
@@ -25,7 +26,7 @@ priority; a local `config/config.php` is the fallback for non-container installs
 - Apache with PHP, or Nginx/Caddy plus PHP-FPM; use HTTPS for network access.
 - MySQL or MariaDB with UTF-8 support.
 - A modern browser; speech output needs the Web Speech API.
-- Web-server write access to `tmp/` only. Application source, SQL dumps, and
+- Web-server write access to `storage/tmp/` only. Application source, SQL dumps, and
   configuration must not be writable by the web-server user.
 
 ## Runtime settings
@@ -75,7 +76,7 @@ database other than its historical name, remove only the first line before
 importing, or import a prepared copy:
 
 ```sh
-sed '1{/^USE /d;}' db/dump.sql | mysql -u root -p isa
+sed '1{/^USE /d;}' database/dump.sql | mysql -u root -p isa
 ```
 
 On Windows, perform the equivalent operation in a SQL client or create a copy
@@ -119,24 +120,24 @@ php -m
 
 The output must include `PDO` and `pdo_mysql`. Deploy a clean checkout, for
 example to `C:\web\isa` on Windows or `/srv/www/isa` on macOS/Linux. On
-macOS/Linux, grant the web-server account write access only to `tmp/`:
+macOS/Linux, grant the web-server account write access only to `storage/tmp/`:
 
 ```sh
 # Replace www-data with the account used by your web server.
 chown -R root:www-data /srv/www/isa
 find /srv/www/isa -type d -exec chmod 755 {} \;
 find /srv/www/isa -type f -exec chmod 644 {} \;
-chown www-data:www-data /srv/www/isa/tmp
-chmod 775 /srv/www/isa/tmp
+chown www-data:www-data /srv/www/isa/storage/tmp
+chmod 775 /srv/www/isa/storage/tmp
 ```
 
-With Apache, configure a virtual host using the repository root:
+With Apache, configure a virtual host using the `public/` directory:
 
 ```apache
 <VirtualHost *:80>
     ServerName isa.local
-    DocumentRoot /srv/www/isa
-    <Directory /srv/www/isa>
+    DocumentRoot /srv/www/isa/public
+    <Directory /srv/www/isa/public>
         Options -Indexes +FollowSymLinks
         AllowOverride None
         Require all granted
@@ -176,15 +177,19 @@ restart Apache. Do not install a different system PHP to fix XAMPP.
 
 Create `config/config.php` from its example, complete [Database setup](#database-setup)
 through phpMyAdmin or the XAMPP `mysql` client, and ensure Apache can write the
-`tmp` directory. Open `http://localhost/isa/` (include Apache's port if needed).
+`storage/tmp` directory. Configure an Apache virtual host or alias whose
+document root is `<xampp-web-root>/isa/public`; without that configuration, use
+`http://localhost/isa/public/` temporarily (include Apache's port if needed).
 Do not expose XAMPP administration tools publicly.
 
 ## 3. Docker Compose
 
-Docker assets are included in the repository: `Dockerfile`, `docker-compose.yml`,
-the optional `docker-compose.direct.yml` and `docker-compose.traefik.yml`
-overlays, and the files under `docker/`. The base Compose file exposes no host
-ports: it keeps the web service and MariaDB on the private `isanet` network.
+Docker assets are included in `deploy/`: `deploy/Dockerfile`, the Compose files
+under `deploy/compose/`, and the Docker runtime configuration under
+`deploy/docker/`. The base Compose file exposes no host ports: it keeps the web
+service and MariaDB on the private `isanet` network. The direct-access overlay
+adds a non-internal bridge network only to the web service, allowing Docker to
+publish the selected host port while MariaDB remains isolated.
 Choose exactly one exposure overlay. The web image uses Apache/PHP with
 `pdo_mysql`; MariaDB initializes the legacy dump into the database name
 supplied by the environment. Initialization removes only legacy dump directives
@@ -206,7 +211,9 @@ dictionary entries. It runs only while the database volume is empty.
 4. Build and start the services with direct HTTP access:
 
    ```sh
-   docker compose -f docker-compose.yml -f docker-compose.direct.yml up --build
+   docker compose --project-directory . \
+     -f deploy/compose/docker-compose.yml \
+     -f deploy/compose/docker-compose.direct.yml up --build
    ```
 
 5. Open `http://localhost:8080/`, or the port configured by `ISA_HTTP_PORT`.
@@ -214,21 +221,27 @@ dictionary entries. It runs only while the database volume is empty.
 Useful diagnostics:
 
 ```sh
-docker compose exec web php -m
-docker compose logs db
+docker compose --project-directory . -f deploy/compose/docker-compose.yml exec web php -m
+docker compose --project-directory . -f deploy/compose/docker-compose.yml logs db
 ```
 
 Stop services while retaining data:
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.direct.yml down
+docker compose --project-directory . \
+  -f deploy/compose/docker-compose.yml \
+  -f deploy/compose/docker-compose.direct.yml down
 ```
 
 To destroy a local test database and re-run initialization:
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.direct.yml down --volumes
-docker compose -f docker-compose.yml -f docker-compose.direct.yml up --build
+docker compose --project-directory . \
+  -f deploy/compose/docker-compose.yml \
+  -f deploy/compose/docker-compose.direct.yml down --volumes
+docker compose --project-directory . \
+  -f deploy/compose/docker-compose.yml \
+  -f deploy/compose/docker-compose.direct.yml up --build
 ```
 
 This permanently deletes the named database and temporary-data volumes. Do not
@@ -261,7 +274,9 @@ web service; MariaDB remains exclusively on the internal `isanet` network.
 2. Start the production stack without the direct-access overlay:
 
    ```sh
-   docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
+   docker compose --project-directory . \
+     -f deploy/compose/docker-compose.yml \
+     -f deploy/compose/docker-compose.traefik.yml up -d --build
    ```
 
 3. Confirm that both Traefik and the web container are on the shared network:
@@ -291,9 +306,9 @@ database created before this migration was added, run this idempotent command
 once after updating the repository:
 
 ```sh
-docker compose exec -T db sh -lc \
+docker compose --project-directory . -f deploy/compose/docker-compose.yml exec -T db sh -lc \
   'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"' \
-  < db/migrations/20260725_normalize_xt9_encoding.sql
+  < database/migrations/20260725_normalize_xt9_encoding.sql
 ```
 
 It updates only entries matching the known double-encoding byte signature and
@@ -304,7 +319,7 @@ does not require deleting the database volume.
 1. Load the home page and the basic speech board.
 2. Type text and verify that XT9 suggestions load.
 3. Verify there are no browser-console or server-log errors.
-4. Confirm `tmp/log.txt` can be written when logging is used.
+4. Confirm `storage/tmp/log.txt` can be written when logging is used.
 5. Confirm that hardware menu entries are absent when their feature flags are
    disabled.
 
@@ -312,18 +327,16 @@ does not require deleting the database volume.
 
 ```text
 .
-├── config/config.php.example  # Template; config/config.php stays local
-├── db/dump.sql                # Legacy schema/dictionary import
-├── docker/                    # Apache, PHP and database-init configuration
-├── .dockerignore
-├── .env.example
-├── Dockerfile
-├── docker-compose.yml          # Private base network and services
-├── docker-compose.direct.yml   # Direct HTTP access, no reverse proxy
-└── docker-compose.traefik.yml  # Optional Traefik integration
+├── app/                        # Bootstrap and shared PHP components
+├── config/                     # Local configuration template and ignored values
+├── database/                   # Legacy schema/dictionary import and migrations
+├── deploy/                     # Dockerfile, Compose overlays and Docker runtime config
+├── public/                     # Only directory served by the web server
+├── resources/domotic/          # Hardware vendor resources, not web-accessible
+└── storage/tmp/                # Runtime output; writable by the web server
 ```
 
-The next structural step should split `db/dump.sql` into schema, dictionary
+The next structural step should split `database/dump.sql` into schema, dictionary
 seeds, and versioned migrations, moving runtime logs outside the document root.
 
 ## Upstream documentation

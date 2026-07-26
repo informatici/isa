@@ -39,7 +39,7 @@ function isa_config_bool($value)
 }
 
 $settings = array();
-$settings_file = __DIR__ . '/config/config.php';
+$settings_file = dirname(__DIR__) . '/config/config.php';
 
 if (is_file($settings_file)) {
     $settings = require $settings_file;
