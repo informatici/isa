@@ -11,30 +11,23 @@ renders large communication boards, speaks selected text with the browser's Web
 Speech API, and calls a small set of PHP endpoints for word suggestions,
 history, and optional hardware actions.
 
-```text
-                           ┌──────────────────────────────┐
-                           │            Browser           │
-                           │  HTML/CSS/JS + Web Speech API │
-                           └──────────────┬───────────────┘
-                                          HTTPS/HTTP
-                           ┌──────────────▼───────────────┐
-                           │ public/                       │
-                           │ PHP pages, AJAX, CSS, JS,     │
-                           │ images, cursors               │
-                           └──────────────┬───────────────┘
-                                          require/include
-                  ┌──────────────────────▼──────────────────────┐
-                  │ app/                                         │
-                  │ bootstrap.php · functions.php · menu.php     │
-                  └──────────────┬───────────────────────────────┘
-                                 PDO                 configuration
-                  ┌──────────────▼────────────┐  ┌────▼───────────┐
-                  │ MySQL / MariaDB            │  │ config/        │
-                  │ dictionaries and history   │  │ or environment │
-                  └────────────────────────────┘  └────────────────┘
+```mermaid
+flowchart TB
+    browser["Browser<br/>HTML/CSS/JS + Web Speech API"]
+    public["public/<br/>PHP pages, AJAX, CSS, JS,<br/>images, cursors"]
+    app["app/<br/>bootstrap.php · functions.php · menu.php"]
+    database["MySQL / MariaDB<br/>dictionaries and history"]
+    config["config/<br/>or environment"]
+    hardware["Configured executables"]
 
-  Optional, disabled-by-default hardware boundary:
-  public/ajax_domotic.php and public/ajax_echair_api.php → configured executables
+    browser -->|HTTPS/HTTP| public
+    public -->|require/include| app
+    app -->|PDO| database
+    app -->|configuration| config
+    public -->|optional, disabled by default| hardware
+
+    hardwareNote["Hardware boundary: ajax_domotic.php and ajax_echair_api.php"]
+    public -.-> hardwareNote
 ```
 
 The web server must expose only `public/`. All other directories are private
@@ -74,8 +67,9 @@ Every public PHP entry point loads `app/bootstrap.php`, then
 
 The effective precedence is:
 
-```text
-ISA_* environment variable  →  config/config.php  →  application default
+```mermaid
+flowchart LR
+    environment["ISA_* environment variable"] --> config["config/config.php"] --> defaults["Application default"]
 ```
 
 `config/config.php` is intentionally ignored by Git. `config/config.php.example`
@@ -120,20 +114,14 @@ the PHP server does not synthesize or stream audio.
 
 ### Main speech-board flow
 
-```text
-User input
-   │
-   ▼
-utils.js updates #isa_writtentext
-   │
-   ├── GET ajax_api.php?function=xt9_query  ──► dictionary query
-   │                                             │
-   │◄── HTML suggestion buttons + next letters ──┘
-   │
-   └── TTS button
-         ├── browser SpeechSynthesisUtterance.speak()
-         └── GET ajax_api.php?function=writtentext_history_write
-                └── INSERT writtentext_history
+```mermaid
+flowchart TD
+    input["User input"] --> written["utils.js updates #isa_writtentext"]
+    written -->|GET ajax_api.php?function=xt9_query| dictionary["Dictionary query"]
+    dictionary -->|HTML suggestion buttons + next letters| written
+    written --> tts["TTS button"]
+    tts --> speech["browser SpeechSynthesisUtterance.speak()"]
+    tts -->|GET ajax_api.php?function=writtentext_history_write| history["INSERT writtentext_history"]
 ```
 
 The AJAX endpoint returns legacy HTML fragments rather than JSON. Any endpoint
@@ -194,20 +182,12 @@ docker-compose.direct.yml    direct host-port exposure for local/test use
 docker-compose.traefik.yml   optional Traefik network and labels
 ```
 
-```text
-              ┌─────────────────────┐
-              │ web (Apache + PHP)  │
-              │ /var/www/html       │ ← public/
-              │ /var/www/app        │ ← app/
-              └──────────┬──────────┘
-                         │ isanet (internal)
-              ┌──────────▼──────────┐
-              │ db (MariaDB)        │
-              │ named data volume   │
-              └─────────────────────┘
-
-Optional production path:
-Traefik ── traefiknet ──► web
+```mermaid
+flowchart TB
+    public["public/"] -->|mounted at /var/www/html| web["web<br/>Apache + PHP"]
+    app["app/"] -->|mounted at /var/www/app| web
+    web -->|"isanet (internal)"| db["db<br/>MariaDB<br/>named data volume"]
+    traefik["Traefik"] -->|"traefiknet (optional production path)"| web
 ```
 
 The base Compose file has no published web port. The direct overlay adds a
