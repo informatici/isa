@@ -1,5 +1,6 @@
 services:
   web:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: deploy/Dockerfile
@@ -27,6 +28,7 @@ services:
       - isanet
 
   db:
+    restart: unless-stopped
     image: mariadb:11.4
     environment:
       TZ: ${TZ:-Europe/Rome}
